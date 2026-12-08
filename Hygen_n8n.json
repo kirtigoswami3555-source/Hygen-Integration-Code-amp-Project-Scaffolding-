@@ -1,0 +1,80 @@
+{
+  "name": "Lesson 5 - Hygen Integration",
+  "nodes": [
+    {
+      "id": "b5ab82cd-8f82-4bfb-bf3e-3b6a4fbc903e",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "hygen-scaffold",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "webhookId": "c7f46ea1-1eb8-4f4a-be0e-9a32e7d4c25e"
+    },
+    {
+      "id": "ca9d763e-f38a-4cdb-9482-172aa0781137",
+      "name": "Generate Hygen Command",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        260,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const raw = $input.first().json.body?.componentName;\nif (typeof raw !== 'string' || !/^[A-Za-z][A-Za-z0-9]{0,63}$/.test(raw)) return [{json:{success:false,message:'Invalid component name'}}];\nconst name = raw[0].toUpperCase()+raw.slice(1);\nreturn [{json:{success:true,componentName:name,command:`hygen component new --name ${name}`,expectedFile:`src/components/${name}/index.tsx`,expectedExport:`export * from './${name}';`,status:'COMMAND_PREPARED',executionMode:'Manual CLI'}}];"
+      }
+    },
+    {
+      "id": "30650bd4-c213-4d87-9283-b6de72e26e3a",
+      "name": "Respond to Webhook",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        520,
+        0
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ $json }}",
+        "options": {
+          "responseCode": "={{ $json.success ? 200 : 400 }}"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Generate Hygen Command",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate Hygen Command": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  }
+}
